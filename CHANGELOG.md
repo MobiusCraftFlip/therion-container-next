@@ -3,6 +3,16 @@
 All notable changes to docker container and github action will be documented in this file.  
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.1] - 2026-11-08
+
+### Changed
+- Upgrade Therion to 6.4.1
+- Link against Magick++ (new Therion 6.4 dependency) and build only the `therion` target
+- Build flags follow upstream's Ubuntu 24.04 CI job (bundled Catch2, warnings as errors)
+
+### Added
+- Woodpecker CI pipeline publishing to the Forgejo container registry (`forge.scoutdev.org/orson/therion`)
+
 ## [6.3.4] - 2025-04-09
 
 ### Changed

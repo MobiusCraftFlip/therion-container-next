@@ -21,6 +21,25 @@ To use it, just mount your project dir in any container path (the example below 
 
 	docker run --rm -it -v "C:\mytherionproject:/opt" --workdir /opt matteopic/therion:6.3.4 project.thconfig
 
+Forgejo container registry
+--------------------------
+
+Woodpecker CI (`.woodpecker.yml`) builds every push to `main`, every tag and manual runs, and publishes
+`forge.scoutdev.org/orson/therion` tagged with the Therion version (read from `therion/CHANGES`), `latest`
+and the commit hash.
+
+	docker run --rm -it -v "$PWD:/opt" --workdir /opt forge.scoutdev.org/orson/therion:6.4.1 project.thconfig
+
+In a Woodpecker step:
+
+```yaml
+steps:
+  - name: build
+    image: forge.scoutdev.org/orson/therion:6.4.1
+    commands:
+      - therion project.thconfig
+```
+
 GitHub Action
 -------------
 

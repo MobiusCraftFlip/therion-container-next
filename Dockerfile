@@ -15,41 +15,46 @@ RUN \
         libproj25 \
         libfmt9 \
         libshp4 \
+        libmagick++-6.q16-9t64 \
         ghostscript \
         imagemagick \
         survex && \
-    sed -i '/pattern="PDF"/d' /etc/ImageMagick-6/policy.xml
+    sed -i '/pattern="PDF"/d' /etc/ImageMagick-6/policy.xml && \
+    rm -rf /var/lib/apt/lists/*
 
 FROM root AS compiling
 RUN \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
-    cmake \
-    g++ \
-    pkg-config \
-    catch2 libvtk9-dev \
-    libproj-dev libshp-dev ninja-build clang-tidy gettext libfmt-dev
+        cmake \
+        g++ \
+        pkg-config \
+        ninja-build \
+        gettext \
+        libproj-dev \
+        libshp-dev \
+        libfmt-dev \
+        libmagick++-dev
 
 COPY ./therion /usr/src/therion/
 WORKDIR /usr/src/therion/
 
+# Flags follow upstream's Ubuntu 24.04 CI job (.github/workflows/cmake.yml).
 RUN \
-    mkdir build && cd build && \
-    cmake -G Ninja \
-      -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchains/gcc.cmake \
-      -DCMAKE_C_FLAGS="-Werror" \
-      -DCMAKE_CXX_FLAGS="-Werror" \
+    cmake -S . -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
+      -DCMAKE_CXX_FLAGS="-Wno-array-bounds -Wno-stringop-overflow" \
       -DUSE_BUNDLED_SHAPELIB=OFF \
+      -DUSE_BUNDLED_CATCH2=ON \
       -DBUILD_LOCH=OFF \
       -DBUILD_THBOOK=OFF \
-      -DBUILD_XTHERION=OFF \
-      ..
+      -DBUILD_XTHERION=OFF
 
 RUN \
-    cmake --build build && \
-    cmake --build build -t install
+    cmake --build build --target therion && \
+    install -m 755 build/therion /usr/local/bin/therion
 
 FROM root
 COPY --from=compiling /usr/local/bin/therion /usr/local/bin
-RUN \
-    apt-get clean
 ENTRYPOINT ["/usr/local/bin/therion"]

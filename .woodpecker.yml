@@ -1,0 +1,51 @@
+# Builds the Therion image and publishes it to the Forgejo container registry
+# as forge.scoutdev.org/orson/therion:<therion version>, :latest and :<commit>.
+#
+# Setup in Woodpecker (repo settings):
+#   - Secret `forgejo_token`: a Forgejo access token with write:package
+#   - If the package is private, add forge.scoutdev.org under Registries
+#     (user orson + a read:package token) so the test step can pull it.
+
+when:
+  - event: push
+    branch: main
+  - event: tag
+  - event: manual
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      recursive: true
+
+steps:
+  - name: version
+    image: alpine:3.20
+    commands:
+      # First line of therion/CHANGES looks like "Therion 6.4.1 (2026-11-03):".
+      - VERSION=$(head -1 therion/CHANGES | sed -n 's/^Therion \([0-9.]*\) .*/\1/p')
+      - test -n "$$VERSION" || { echo "could not read the Therion version"; exit 1; }
+      - printf '%s\n' "$$VERSION" latest "$CI_COMMIT_SHA" > .tags
+      - echo "Tags:" && cat .tags
+
+  - name: image
+    image: woodpeckerci/plugin-docker-buildx:5
+    settings:
+      registry: forge.scoutdev.org
+      repo: forge.scoutdev.org/orson/therion
+      tags_file: .tags
+      username: orson
+      password:
+        from_secret: forgejo_token
+
+  # Smoke test the image that was just pushed: compile some of Therion's samples.
+  - name: test
+    image: forge.scoutdev.org/orson/therion:${CI_COMMIT_SHA}
+    commands:
+      - therion --version
+      - therion --print-encoding | grep UTF-8
+      - cd therion/samples
+      - (cd basics && therion thconfig)
+      - (cd areas && therion thconfig)
+      - (cd survex && therion thconfig.1)
+      - (cd u-symbols && therion thconfig.1)
