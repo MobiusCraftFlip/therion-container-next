@@ -13,6 +13,7 @@ RUN \
         texlive-lang-czechslovak \
         texlive-lang-cyrillic \
         libproj25 \
+        ca-certificates \
         libfmt9 \
         libshp4 \
         libmagick++-6.q16-9t64 \
