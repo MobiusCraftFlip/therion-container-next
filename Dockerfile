@@ -31,6 +31,9 @@ RUN \
         pkg-config \
         ninja-build \
         gettext \
+        tcl \
+        perl \
+        python3 \
         libproj-dev \
         libshp-dev \
         libfmt-dev \
