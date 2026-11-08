@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Upgrade Therion to 6.4.1
+- Based on Ubuntu 26.04 LTS
+- Runtime libraries are derived from the built binary (`ldd` + `dpkg -S`) instead of hard-coded package names
+- Install `ca-certificates` so PROJ can download transformation grids
 - Link against Magick++ (new Therion 6.4 dependency) and build only the `therion` target
 - Build flags follow upstream's Ubuntu 24.04 CI job (bundled Catch2, warnings as errors)
 
