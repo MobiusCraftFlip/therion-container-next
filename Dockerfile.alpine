@@ -3,9 +3,11 @@
 FROM alpine:3.24 AS root
 
 # Tools Therion runs at compile time: pdftex (plain format) and mpost come with
-# texlive, the base files and Computer Modern fonts with texmf-dist. The shared
-# libraries the therion binary needs are added in the final stage from the list
-# the compiling stage derives.
+# texlive, the base files and Computer Modern fonts with texmf-dist. MetaPost
+# typesets map labels (btex ... etex) with etex, so build that format too and
+# check it works by typesetting one label. The shared libraries the therion
+# binary needs are added in the final stage from the list the compiling stage
+# derives.
 RUN \
     apk add --no-cache \
         texlive \
@@ -15,7 +17,13 @@ RUN \
         ghostscript \
         imagemagick \
         ca-certificates && \
-    fmtutil-sys --byfmt pdftex > /dev/null
+    fmtutil-sys --byfmt pdftex > /dev/null && \
+    fmtutil-sys --byfmt etex > /dev/null && \
+    fmtutil-sys --byfmt tex > /dev/null && \
+    cd /tmp && \
+    printf 'beginfig(1); label(btex Therion etex, origin); endfig; end\n' > mpcheck.mp && \
+    mpost -interaction=nonstopmode mpcheck.mp > /dev/null && \
+    rm -f mpcheck* mpx*
 
 FROM root AS compiling
 RUN \
