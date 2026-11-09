@@ -14,7 +14,10 @@ Images
 | Tag                                         | Base             | Notes                                |
 |---------------------------------------------|------------------|--------------------------------------|
 | `6.4.1`, `latest`, `<commit>`               | Ubuntu 26.04 LTS | Includes the Survex tools            |
-| `6.4.1-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.24      | Smaller; musl libc, no Survex tools  |
+| `6.4.1-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.24      | Smaller; musl libc, no Survex tools¹ |
+
+¹ Alpine's packaged MetaPost can't typeset labels, so the Alpine image uses TeX Live's own `mpost`
+build (verified against TeX Live's package database) instead.
 
 The version tag follows the Therion release in the `therion` submodule. `<commit>` is the full hash of
 the commit in this repository that the image was built from.
@@ -76,8 +79,8 @@ Then build either image:
 	docker build -t therion .
 	docker build -f Dockerfile.alpine -t therion:alpine .
 
-`compose.yml` builds the Ubuntu image and runs `check-image.sh`, which compiles Therion's sample
-projects from the submodule:
+`compose.yml` builds the Ubuntu image and runs `check-image.sh`, which compiles every sample project
+from the submodule:
 
 	docker compose run --rm therion
 
@@ -85,8 +88,8 @@ CI
 --
 
 `.woodpecker.yml` runs on pushes to `main`, tags and manual runs. It builds the Ubuntu and Alpine
-images in parallel, pushes them with the tags above, and then compiles some of Therion's samples with
-each pushed image.
+images in parallel, pushes them with the tags above, and then runs `check-image.sh` with each pushed
+image: it compiles every project in Therion's `samples` directory and fails if any of them fails.
 
 It needs a repository secret `forgejo_token`: a Forgejo access token with `write:package`.
 

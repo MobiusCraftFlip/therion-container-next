@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Woodpecker CI pipeline publishing to the Forgejo container registry (`forge.scoutdev.org/orson/therion`)
 - Alpine Linux 3.24 variant (`Dockerfile.alpine`), published as `<version>-alpine` and `alpine`
+  - uses TeX Live's musl `mpost` build, as Alpine's MetaPost 2.11 omits the `\mpxshipout` macros
+    needed for labels
+- `check-image.sh` (used by CI and `compose.yml`) compiles every project in Therion's `samples`
+  directory and exits non-zero if any fails
 
 ### Removed
 - GitHub Action (`action.yml`), the GitHub Actions Docker Hub workflow and `PUBLISHING.md`; images are

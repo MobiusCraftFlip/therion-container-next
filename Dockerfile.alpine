@@ -2,12 +2,22 @@
 # Published as forge.scoutdev.org/orson/therion:<version>-alpine.
 FROM alpine:3.24 AS root
 
+# TeX Live mirror for the MetaPost binary below (redirects to a nearby mirror).
+ARG TLNET=https://mirror.ctan.org/systems/texlive/tlnet
+
 # Tools Therion runs at compile time: pdftex (plain format) and mpost come with
 # texlive, the base files and Computer Modern fonts with texmf-dist. MetaPost
-# typesets map labels (btex ... etex) with etex, so build that format too and
-# check it works by typesetting one label. The shared libraries the therion
-# binary needs are added in the final stage from the list the compiling stage
-# derives.
+# typesets map labels (btex ... etex) with etex, so build that format too.
+#
+# Alpine's mpost (2.11) leaves the \mpxshipout macros out of the TeX file it
+# writes for labels, so every labelled map fails with "Unable to read mpx
+# file". Replace it with TeX Live's own musl build, verified against the
+# checksum in TeX Live's package database. Installed as /usr/bin/mpost it finds
+# Alpine's texmf.cnf and support files exactly as the packaged binary did.
+#
+# Finally, check MetaPost can typeset a label. The shared libraries the
+# therion binary needs are added in the final stage from the list the
+# compiling stage derives.
 RUN \
     apk add --no-cache \
         texlive \
@@ -17,13 +27,29 @@ RUN \
         ghostscript \
         imagemagick \
         ca-certificates && \
+    apk add --no-cache --virtual .fetch-mpost curl xz && \
+    cd /tmp && \
+    tlnet=$(curl -sfL -o /dev/null -w '%{url_effective}' "$TLNET/tlpkg/texlive.tlpdb.sha512") && \
+    tlnet=${tlnet%/tlpkg/texlive.tlpdb.sha512} && \
+    echo "TeX Live mirror: $tlnet" && \
+    curl -sfL -o tlpdb.xz "$tlnet/tlpkg/texlive.tlpdb.xz" && \
+    curl -sfL -o metapost.tar.xz "$tlnet/archive/metapost.x86_64-linuxmusl.tar.xz" && \
+    sum=$(xz -dc tlpdb.xz | awk '/^name /{n=$2} n=="metapost.x86_64-linuxmusl" && /^containerchecksum /{print $2; exit}') && \
+    test -n "$sum" && \
+    echo "$sum  metapost.tar.xz" | sha512sum -c - && \
+    tar -xJf metapost.tar.xz bin/x86_64-linuxmusl/mpost && \
+    install -m 755 bin/x86_64-linuxmusl/mpost /usr/bin/mpost && \
+    rm -rf /tmp/* && \
+    apk del .fetch-mpost && \
+    mpost --version | head -n 1 && \
     fmtutil-sys --byfmt pdftex > /dev/null && \
     fmtutil-sys --byfmt etex > /dev/null && \
     fmtutil-sys --byfmt tex > /dev/null && \
     cd /tmp && \
     printf 'beginfig(1); label(btex Therion etex, origin); endfig; end\n' > mpcheck.mp && \
-    mpost -interaction=nonstopmode mpcheck.mp > /dev/null && \
-    rm -f mpcheck* mpx*
+    { mpost -interaction=nonstopmode mpcheck.mp > mpcheck.out 2>&1 || \
+      { cat mpcheck.out mpxerr.log 2>/dev/null; exit 1; }; } && \
+    rm -rf /tmp/*
 
 FROM root AS compiling
 RUN \
