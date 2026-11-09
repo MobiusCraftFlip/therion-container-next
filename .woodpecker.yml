@@ -1,10 +1,13 @@
-# Builds the Therion image and publishes it to the Forgejo container registry
-# as forge.scoutdev.org/orson/therion:<therion version>, :latest and :<commit>.
+# Builds the Therion images and publishes them to the Forgejo container registry:
+#   - Ubuntu (Dockerfile):        forge.scoutdev.org/orson/therion:<version>, :latest, :<commit>
+#   - Alpine (Dockerfile.alpine): forge.scoutdev.org/orson/therion:<version>-alpine, :alpine,
+#                                 :<commit>-alpine
+# The two builds run in parallel; each is smoke-tested after it is pushed.
 #
 # Setup in Woodpecker (repo settings):
 #   - Secret `forgejo_token`: a Forgejo access token with write:package
 #   - If the package is private, add forge.scoutdev.org under Registries
-#     (user orson + a read:package token) so the test step can pull it.
+#     (user orson + a read:package token) so the test steps can pull it.
 
 when:
   - event: push
@@ -26,13 +29,16 @@ steps:
       - VERSION=$(head -1 therion/CHANGES | sed -n 's/^Therion \([0-9.]*\) .*/\1/p')
       - test -n "$$VERSION" || { echo "could not read the Therion version"; exit 1; }
       - printf '%s\n' "$$VERSION" latest "$CI_COMMIT_SHA" > .tags
-      - echo "Tags:" && cat .tags
+      - printf '%s\n' "$$VERSION-alpine" alpine "$CI_COMMIT_SHA-alpine" > .tags-alpine
+      - echo "Tags:" && cat .tags .tags-alpine
 
   - name: image
+    depends_on: [version]
     image: woodpeckerci/plugin-docker-buildx:5
     settings:
       registry: forge.scoutdev.org
       repo: forge.scoutdev.org/orson/therion
+      dockerfile: Dockerfile
       tags_file: .tags
       username: orson
       password:
@@ -40,8 +46,9 @@ steps:
 
   # Smoke test the image that was just pushed: compile some of Therion's samples.
   - name: test
+    depends_on: [image]
     image: forge.scoutdev.org/orson/therion:${CI_COMMIT_SHA}
-    commands:
+    commands: &smoke-test
       - therion --version
       - therion --print-encoding | grep UTF-8
       - cd therion/samples
@@ -49,3 +56,20 @@ steps:
       - (cd areas && therion thconfig)
       - (cd survex && therion thconfig.1)
       - (cd u-symbols && therion thconfig.1)
+
+  - name: image-alpine
+    depends_on: [version]
+    image: woodpeckerci/plugin-docker-buildx:5
+    settings:
+      registry: forge.scoutdev.org
+      repo: forge.scoutdev.org/orson/therion
+      dockerfile: Dockerfile.alpine
+      tags_file: .tags-alpine
+      username: orson
+      password:
+        from_secret: forgejo_token
+
+  - name: test-alpine
+    depends_on: [image-alpine]
+    image: forge.scoutdev.org/orson/therion:${CI_COMMIT_SHA}-alpine
+    commands: *smoke-test

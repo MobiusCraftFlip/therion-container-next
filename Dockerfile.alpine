@@ -1,0 +1,70 @@
+# Alpine Linux variant of the Therion image (smaller; musl libc).
+# Published as forge.scoutdev.org/orson/therion:<version>-alpine.
+FROM alpine:3.24 AS root
+
+# Tools Therion runs at compile time: pdftex (plain format) and mpost come with
+# texlive, the base files and Computer Modern fonts with texmf-dist. The shared
+# libraries the therion binary needs are added in the final stage from the list
+# the compiling stage derives.
+RUN \
+    apk add --no-cache \
+        texlive \
+        texmf-dist-metapost \
+        texmf-dist-langczechslovak \
+        texmf-dist-langcyrillic \
+        ghostscript \
+        imagemagick \
+        ca-certificates && \
+    fmtutil-sys --byfmt pdftex > /dev/null
+
+FROM root AS compiling
+RUN \
+    apk add --no-cache \
+        build-base \
+        linux-headers \
+        cmake \
+        samurai \
+        pkgconf \
+        gettext \
+        tcl \
+        perl \
+        python3 \
+        pax-utils \
+        proj-dev \
+        shapelib-dev \
+        fmt-dev \
+        imagemagick-dev
+
+COPY ./therion /usr/src/therion/
+WORKDIR /usr/src/therion/
+
+# Upstream CI doesn't cover musl/Alpine's compiler, so warnings aren't errors here.
+RUN \
+    cmake -S . -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_CXX_FLAGS="-Wno-array-bounds -Wno-stringop-overflow" \
+      -DUSE_BUNDLED_SHAPELIB=OFF \
+      -DUSE_BUNDLED_CATCH2=ON \
+      -DBUILD_LOCH=OFF \
+      -DBUILD_THBOOK=OFF \
+      -DBUILD_XTHERION=OFF
+
+RUN \
+    cmake --build build --target therion && \
+    install -m 755 build/therion /usr/local/bin/therion
+
+# Shared libraries therion needs, as apk "so:" names (e.g. so:libproj.so.25).
+RUN \
+    scanelf --needed --nobanner --format '%n#p' /usr/local/bin/therion \
+        | tr ',' '\n' | grep . | sed 's/^/so:/' | sort -u > /runtime-packages && \
+    echo "Runtime libraries:" && cat /runtime-packages
+
+FROM root
+COPY --from=compiling /runtime-packages /tmp/runtime-packages
+RUN \
+    apk add --no-cache $(cat /tmp/runtime-packages) && \
+    rm /tmp/runtime-packages
+COPY --from=compiling /usr/local/bin/therion /usr/local/bin
+# Fail the image build if anything is still missing.
+RUN therion --version
+ENTRYPOINT ["/usr/local/bin/therion"]

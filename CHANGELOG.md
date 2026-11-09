@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Woodpecker CI pipeline publishing to the Forgejo container registry (`forge.scoutdev.org/orson/therion`)
+- Alpine Linux 3.24 variant (`Dockerfile.alpine`), published as `<version>-alpine` and `alpine`
 
 ## [6.3.4] - 2025-04-09
 

@@ -30,6 +30,11 @@ and the commit hash.
 
 	docker run --rm -it -v "$PWD:/opt" --workdir /opt forge.scoutdev.org/orson/therion:6.4.1 project.thconfig
 
+An Alpine Linux variant (smaller, musl libc, ImageMagick 7, no Survex tools) is built from `Dockerfile.alpine`
+and tagged `<version>-alpine`, `alpine` and `<commit>-alpine`:
+
+	docker run --rm -it -v "$PWD:/opt" --workdir /opt forge.scoutdev.org/orson/therion:6.4.1-alpine project.thconfig
+
 In a Woodpecker step:
 
 ```yaml
