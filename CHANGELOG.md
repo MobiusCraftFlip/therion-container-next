@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Woodpecker CI pipeline publishing to the Forgejo container registry (`forge.scoutdev.org/orson/therion`)
 - Alpine Linux 3.24 variant (`Dockerfile.alpine`), published as `<version>-alpine` and `alpine`
 
+### Removed
+- GitHub Action (`action.yml`), the GitHub Actions Docker Hub workflow and `PUBLISHING.md`; images are
+  built by Woodpecker and published to the Forgejo registry only
+
 ## [6.3.4] - 2025-04-09
 
 ### Changed

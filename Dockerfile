@@ -42,7 +42,7 @@ RUN \
 COPY ./therion /usr/src/therion/
 WORKDIR /usr/src/therion/
 
-# Flags follow upstream's Ubuntu GCC CI jobs (.github/workflows/cmake.yml).
+# Flags follow upstream Therion's Ubuntu GCC CI jobs (therion/.github/workflows/cmake.yml).
 RUN \
     cmake -S . -B build -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
