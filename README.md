@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build with Therion
-        uses: MobiusCraftFlip/therion-container-next@main
+        uses: MobiusCraftFlip/therion-container-next@6.4.1
         with:
           thconfig: project.thconfig
           working-directory: survey      # optional, defaults to the repository root
@@ -145,6 +145,13 @@ Updating Therion
    `action.yml`.
 3. Push to `main`. GitHub Actions builds, tests and publishes `X.Y.Z`, `X.Y.Z-alpine`, `latest` and
    `alpine`.
+4. Once the build passes, tag the commit with the Therion version so the action can be used as
+   `MobiusCraftFlip/therion-container-next@X.Y.Z`:
+
+   ```sh
+   git tag X.Y.Z
+   git push origin X.Y.Z
+   ```
 
 Check upstream's release notes (`therion/CHANGES`) and build setup (`therion/CMakeLists.txt`,
 `therion/cmake/`) for new dependencies. For example, 6.4 started linking against Magick++.
