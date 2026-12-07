@@ -1,6 +1,6 @@
 # Alpine Linux variant of the Therion image (smaller; musl libc).
 # Published as ghcr.io/mobiuscraftflip/therion:<version>-alpine.
-FROM alpine:3.24 AS root
+FROM alpine:3.25 AS root
 
 # TeX Live mirror for the MetaPost binary below (redirects to a nearby mirror).
 ARG TLNET=https://mirror.ctan.org/systems/texlive/tlnet
