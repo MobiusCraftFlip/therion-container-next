@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - GitHub Action (`action.yml`) that compiles a project with the published image, with an optional
   `working-directory` input
+- Daily check for new Therion releases (`.github/workflows/therion-release.yml`) that opens a tested
+  upgrade pull request, and Dependabot updates for the workflows' actions and the Alpine base image
 
 ### Removed
 - Woodpecker CI pipeline (`.woodpecker.yml`)

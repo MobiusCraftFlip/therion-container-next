@@ -123,15 +123,28 @@ CI
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) builds the Ubuntu and Alpine images in
 parallel and runs `check-image.sh` in each: it compiles every project in Therion's `samples` directory
-and fails if any of them fails. On pushes to `main`, tags and manual runs it then pushes the images
-with the tags above. Pull requests are built and tested but not published.
+and fails if any of them fails. On pushes to `main` and tags, and manual runs on them, it then pushes the images
+with the tags above. Pull requests and other branches are built and tested but not published.
 
-It publishes with the workflow's own `GITHUB_TOKEN`, so no secrets are needed. The first push creates
+[`.github/workflows/therion-release.yml`](.github/workflows/therion-release.yml) checks daily for a
+new Therion release. When there is one, it opens a pull request that moves the submodule to it and
+updates the version in this README, `action.yml` and `CHANGELOG.md`, then runs the build on that branch
+so the test results show up as checks on the pull request. It needs **Allow GitHub Actions to create and
+approve pull requests** enabled under **Settings › Actions › General**, and can also be run by hand from
+the Actions tab.
+
+Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) opens pull requests for new versions of
+the actions used by the workflows and of the Alpine base image; these are built and tested the same way.
+
+The build publishes with the workflow's own `GITHUB_TOKEN`, so no secrets are needed. The first push creates
 the `therion` package as private; make it public under the package's **Package settings** to let
 others pull it without logging in.
 
 Updating Therion
 ----------------
+
+The release check above does steps 1 to 3 as a pull request; review it, merge it, then do step 4. To
+update by hand:
 
 1. Move the submodule to the new release tag and commit it:
 

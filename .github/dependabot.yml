@@ -1,0 +1,17 @@
+# New Therion releases are handled by .github/workflows/therion-release.yml:
+# Dependabot's submodule support follows Therion's default branch, not releases.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Base images in Dockerfile and Dockerfile.alpine.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on Ubuntu LTS releases; move to the next one by hand.
+      - dependency-name: ubuntu

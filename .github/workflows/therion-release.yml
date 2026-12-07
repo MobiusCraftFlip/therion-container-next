@@ -1,0 +1,94 @@
+# Checks daily for a new Therion release (a vX.Y.Z tag in therion/therion) and
+# opens a pull request that moves the submodule to it and updates the version
+# in the README, action.yml and CHANGELOG. It then starts the Build workflow on
+# the PR branch, whose results show up as checks on the PR.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" under
+# Settings > Actions > General.
+
+name: Check for Therion releases
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Compare versions
+        id: version
+        run: |
+          # First line of therion/CHANGES looks like "Therion 6.4.1 (2026-11-03):".
+          current=$(head -1 therion/CHANGES | sed -n 's/^Therion \([0-9.]*\) .*/\1/p')
+          latest=$(git ls-remote --tags --refs https://github.com/therion/therion \
+            | sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -V | tail -1)
+          test -n "$current" && test -n "$latest" || { echo "could not read the versions"; exit 1; }
+          echo "Current: $current, latest: $latest"
+          newest=$(printf '%s\n' "$current" "$latest" | sort -V | tail -1)
+          if [ "$latest" != "$current" ] && [ "$newest" = "$latest" ]; then
+            update=true
+          else
+            update=false
+          fi
+          {
+            echo "current=$current"
+            echo "latest=$latest"
+            echo "update=$update"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open pull request
+        if: steps.version.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT: ${{ steps.version.outputs.current }}
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          branch="therion-$LATEST"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "Branch $branch already exists; nothing to do."
+            exit 0
+          fi
+
+          git -C therion fetch --depth 1 origin "refs/tags/v$LATEST:refs/tags/v$LATEST"
+          git -C therion checkout -q "v$LATEST"
+
+          old=$(printf '%s' "$CURRENT" | sed 's/\./\\./g')
+          sed -i "s/$old/$LATEST/g" README.md action.yml
+          # Add a changelog section above the newest released version.
+          awk -v v="$LATEST" -v d="$(date -u +%Y-%m-%d)" '
+            !done && /^## \[[0-9]/ { print "## [" v "] - " d "\n\n### Changed\n- Upgrade Therion to " v "\n"; done = 1 }
+            { print }' CHANGELOG.md > CHANGELOG.md.new
+          mv CHANGELOG.md.new CHANGELOG.md
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add therion README.md action.yml CHANGELOG.md
+          git commit -m "Upgrade Therion to $LATEST"
+          git push origin "$branch"
+
+          gh pr create --base main --head "$branch" --title "Upgrade Therion to $LATEST" --body "$(cat <<BODY
+          Therion [$LATEST](https://github.com/therion/therion/releases/tag/v$LATEST) has been released.
+
+          This moves the \`therion\` submodule from v$CURRENT to v$LATEST and updates the version in the README, \`action.yml\` and \`CHANGELOG.md\`.
+
+          The **Build** checks compile every Therion sample project with both images. Before merging, look over [the upstream changes](https://github.com/therion/therion/compare/v$CURRENT...v$LATEST), especially \`CHANGES\`, \`CMakeLists.txt\` and \`cmake/\`, for new dependencies, and fill in the changelog entry.
+
+          After merging and once the build on \`main\` passes, tag the merge commit \`$LATEST\` so the action can be used as \`@$LATEST\`.
+          BODY
+          )"
+
+          # Pull requests opened with GITHUB_TOKEN don't trigger workflows, so
+          # start the build on the branch directly; it tests without publishing.
+          gh workflow run build.yml --ref "$branch"

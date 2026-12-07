@@ -3,7 +3,8 @@
 #   - Ubuntu (Dockerfile):        ghcr.io/<owner>/therion:<version>, :latest, :<commit>
 #   - Alpine (Dockerfile.alpine): ghcr.io/<owner>/therion:<version>-alpine, :alpine,
 #                                 :<commit>-alpine
-# Pull requests build and test the images without publishing them.
+# Only main and tags are published; pull requests and manual runs on other
+# branches build and test the images without publishing them.
 
 name: Build
 
@@ -77,7 +78,7 @@ jobs:
             ${{ steps.meta.outputs.local }} check-image.sh therion/samples
 
       - name: Log in to ghcr.io
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -86,7 +87,7 @@ jobs:
 
       # Reuses the layers from the Build step via the cache.
       - name: Push
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: docker/build-push-action@v6
         with:
           context: .
