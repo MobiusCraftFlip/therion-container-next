@@ -40,3 +40,4 @@ done
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ] || { echo "Failed:$failed"; exit 1; }
+[ "$pass" -gt 0 ] || { echo "no sample projects found in $SAMPLES" >&2; exit 1; }

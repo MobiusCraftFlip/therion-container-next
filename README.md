@@ -25,6 +25,31 @@ build (verified against TeX Live's package database) instead.
 The version tag follows the Therion release in the `therion` submodule. `<commit>` is the full hash of
 the commit in this repository that the image was built from.
 
+### Ubuntu or Alpine?
+
+Both images run Therion at the same speed: the differences below are within run-to-run noise. Choose
+Alpine for a smaller download, or Ubuntu if you need the Survex tools (`cavern`, `aven`, …) or want to
+run JavaScript actions inside the container in GitHub Actions.
+
+|                                              | Ubuntu (`6.4.1`) | Alpine (`6.4.1-alpine`) |
+|----------------------------------------------|-----------------:|------------------------:|
+| Download (compressed)                        |           248 MB |                  107 MB |
+| Size on disk                                 |           944 MB |                  431 MB |
+| Start up (`therion --version`)               |           0.78 s |                  0.74 s |
+| Small survey ([DPS][dps], 1 cave, 55 stations) |         1.05 s |                  1.01 s |
+| Large survey ([Dan yr Ogof][dyo], full plan and 3D model) | 5.45 s |            5.87 s |
+| All 43 Therion sample projects               |          10.66 s |                  9.87 s |
+
+Times are the median wall-clock time of a whole `docker run`, including starting the container: 10 runs
+each (5 for the samples), alternating between the images. Measured on 2026-12-07 on an Intel Core
+i7-14700 with Docker 29. Dan yr Ogof was built from
+[`DYO/dyo-thconfig.thconfig`](https://github.com/CaveSurveying/gb.south-wales.dan-yr-ogof/blob/main/DYO/dyo-thconfig.thconfig)
+at commit `69082e7`, with PROJ's OSTN15 grid already downloaded; on a fresh container, the first
+build of a project using `cs osgb:*` also downloads the grid.
+
+[dps]: https://github.com/MobiusCraftFlip/DPS-and-surrounding-caves
+[dyo]: https://github.com/CaveSurveying/gb.south-wales.dan-yr-ogof
+
 Run with Docker
 ---------------
 

@@ -20,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Daily check for new Therion releases (`.github/workflows/therion-release.yml`) that opens a tested
   upgrade pull request, and Dependabot updates for the workflows' actions and the Alpine base image
 
+- Speed and size comparison of the Ubuntu and Alpine images in the README
+
+### Fixed
+- `check-image.sh` fails when it finds no sample projects (for example when the submodule isn't
+  checked out), instead of passing with 0 projects
+
 ### Removed
 - Woodpecker CI pipeline (`.woodpecker.yml`)
 
