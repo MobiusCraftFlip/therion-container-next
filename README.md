@@ -36,11 +36,37 @@ you would to `therion`:
 PROJ downloads transformation grids (for example for `cs osgb:*`) from https://cdn.proj.org on first
 use, so the container needs network access for projects that use them.
 
-Use in GitHub Actions
----------------------
+GitHub Action
+-------------
 
-Run the job in the container and call `therion` from `run` steps. A workflow that builds a survey on
-every push to `main` and on manual runs, and keeps the results as an artifact:
+This repository is also a GitHub Action ([`action.yml`](action.yml)) that runs Therion on a project
+with the Ubuntu image:
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Therion
+        uses: MobiusCraftFlip/therion-container-next@main
+        with:
+          thconfig: project.thconfig
+          working-directory: survey      # optional, defaults to the repository root
+```
+
+| Input               | Required | Default | Description                                                  |
+|---------------------|----------|---------|--------------------------------------------------------------|
+| `thconfig`          | yes      |         | Path of the `.thconfig` file, relative to `working-directory` |
+| `working-directory` | no       | `.`     | Directory to run Therion in, relative to the repository root |
+
+Therion's output files are written to the workspace, so later steps can upload or publish them.
+
+Use the container in GitHub Actions
+-----------------------------------
+
+For more control, run the job in the container and call `therion` from `run` steps. A workflow that
+builds a survey on every push to `main` and on manual runs, and keeps the results as an artifact:
 
 ```yaml
 name: Survey
@@ -115,7 +141,8 @@ Updating Therion
    git commit -am "Upgrade Therion to X.Y.Z"
    ```
 
-2. Add an entry to `CHANGELOG.md` and update the version tags in this README.
+2. Add an entry to `CHANGELOG.md`, update the version tags in this README and the image tag in
+   `action.yml`.
 3. Push to `main`. GitHub Actions builds, tests and publishes `X.Y.Z`, `X.Y.Z-alpine`, `latest` and
    `alpine`.
 

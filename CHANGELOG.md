@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `ghcr.io/mobiuscraftflip/therion`, replacing Woodpecker CI and the Forgejo registry; images are
   tested before they are pushed, and pull requests are built and tested without publishing
 
+### Added
+- GitHub Action (`action.yml`) that compiles a project with the published image, with an optional
+  `working-directory` input
+
 ### Removed
 - Woodpecker CI pipeline (`.woodpecker.yml`)
 

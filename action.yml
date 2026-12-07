@@ -1,0 +1,26 @@
+name: 'Compile with Therion'
+description: 'Compile a Therion cave survey project'
+
+inputs:
+  thconfig:
+    description: 'Path of the .thconfig file, relative to working-directory'
+    required: true
+  working-directory:
+    description: 'Directory to run Therion in, relative to the repository root'
+    required: false
+    default: '.'
+
+runs:
+  using: 'docker'
+  image: 'docker://ghcr.io/mobiuscraftflip/therion:6.4.1'
+  entrypoint: 'sh'
+  args:
+    - '-c'
+    - 'cd "$1" && exec therion "$2"'
+    - 'therion-action'
+    - ${{ inputs.working-directory }}
+    - ${{ inputs.thconfig }}
+
+branding:
+  icon: 'map'
+  color: 'black'
