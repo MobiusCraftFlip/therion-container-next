@@ -17,7 +17,7 @@ Images
 | Tag                                         | Base             | Notes                                |
 |---------------------------------------------|------------------|--------------------------------------|
 | `6.4.1`, `latest`, `<commit>`               | Ubuntu 26.04 LTS | Includes the Survex tools            |
-| `6.4.1-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.24      | Smaller; musl libc, no Survex tools¹ |
+| `6.4.1-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.25      | Smaller; musl libc, no Survex tools¹ |
 
 ¹ Alpine's packaged MetaPost can't typeset labels, so the Alpine image uses TeX Live's own `mpost`
 build (verified against TeX Live's package database) instead.
@@ -47,7 +47,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build with Therion
         uses: MobiusCraftFlip/therion-container-next@6.4.1
         with:
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ghcr.io/mobiuscraftflip/therion:6.4.1   # or 6.4.1-alpine
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: therion --version
       - run: therion project.thconfig
         working-directory: survey        # directory containing the .thconfig
