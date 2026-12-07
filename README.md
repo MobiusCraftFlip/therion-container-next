@@ -62,6 +62,12 @@ jobs:
 
 Therion's output files are written to the workspace, so later steps can upload or publish them.
 
+For a complete example, see
+[MobiusCraftFlip/DPS-and-surrounding-caves](https://github.com/MobiusCraftFlip/DPS-and-surrounding-caves):
+its [workflow](https://github.com/MobiusCraftFlip/DPS-and-surrounding-caves/blob/main/.github/workflows/survey.yml)
+draws the survey with this action, processes a Survex file with `cavern` from the same image, and
+publishes the results as a release on every push to `main`.
+
 Use the container in GitHub Actions
 -----------------------------------
 
