@@ -1,0 +1,96 @@
+# Builds the Therion images, tests them by compiling every project in Therion's
+# samples directory, and publishes them to the GitHub Container Registry:
+#   - Ubuntu (Dockerfile):        ghcr.io/<owner>/therion:<version>, :latest, :<commit>
+#   - Alpine (Dockerfile.alpine): ghcr.io/<owner>/therion:<version>-alpine, :alpine,
+#                                 :<commit>-alpine
+# Pull requests build and test the images without publishing them.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: ubuntu
+            dockerfile: Dockerfile
+            suffix: ''
+          - variant: alpine
+            dockerfile: Dockerfile.alpine
+            suffix: '-alpine'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Work out tags
+        id: meta
+        run: |
+          # First line of therion/CHANGES looks like "Therion 6.4.1 (2026-11-03):".
+          version=$(head -1 therion/CHANGES | sed -n 's/^Therion \([0-9.]*\) .*/\1/p')
+          test -n "$version" || { echo "could not read the Therion version"; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/therion"
+          alias=$([ -n "$SUFFIX" ] && echo "${SUFFIX#-}" || echo latest)
+          {
+            echo "local=therion:test"
+            echo "tags<<EOF"
+            echo "$image:$version$SUFFIX"
+            echo "$image:$alias"
+            echo "$image:$GITHUB_SHA$SUFFIX"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tags:"; sed -n '/^tags<<EOF$/,/^EOF$/p' "$GITHUB_OUTPUT" | sed '1d;$d'
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          tags: ${{ steps.meta.outputs.local }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
+
+      # Compile every project in Therion's samples directory (see check-image.sh).
+      - name: Test
+        run: |
+          docker run --rm -v "$PWD:/work" --workdir /work --entrypoint sh \
+            ${{ steps.meta.outputs.local }} check-image.sh therion/samples
+
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Reuses the layers from the Build step via the cache.
+      - name: Push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          tags: ${{ steps.meta.outputs.tags }}
+          push: true
+          cache-from: type=gha,scope=${{ matrix.variant }}

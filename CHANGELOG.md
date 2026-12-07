@@ -3,6 +3,18 @@
 All notable changes to docker container and github action will be documented in this file.  
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- Moved to GitHub ([MobiusCraftFlip/therion-container-next](https://github.com/MobiusCraftFlip/therion-container-next)),
+  a fork of [matteopic/therion-container](https://github.com/matteopic/therion-container)
+- Images are built, tested and published by GitHub Actions (`.github/workflows/build.yml`) to
+  `ghcr.io/mobiuscraftflip/therion`, replacing Woodpecker CI and the Forgejo registry; images are
+  tested before they are pushed, and pull requests are built and tested without publishing
+
+### Removed
+- Woodpecker CI pipeline (`.woodpecker.yml`)
+
 ## [6.4.1] - 2026-11-08
 
 ### Changed

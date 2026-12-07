@@ -1,9 +1,12 @@
 Therion Container
 =================
 
+> This is a fork of [matteopic/therion-container](https://github.com/matteopic/therion-container).
+> It adds an Alpine variant, tests every image against Therion's sample projects, and publishes to the
+> GitHub Container Registry.
+
 Container images for [Therion](https://github.com/therion/therion), the cave survey processing and
-mapping tool, built by Woodpecker CI and published to the Forgejo container registry at
-`forge.scoutdev.org/orson/therion`.
+mapping tool, built by GitHub Actions and published to `ghcr.io/mobiuscraftflip/therion`.
 
 The image's entrypoint is `therion`, and it includes everything Therion needs to produce maps and
 models: TeX Live (pdfTeX and MetaPost), PROJ, ImageMagick and Ghostscript.
@@ -28,47 +31,52 @@ Run with Docker
 Mount your project directory anywhere in the container (`/opt` below) and pass the `.thconfig` file as
 you would to `therion`:
 
-	docker run --rm -v "$PWD:/opt" --workdir /opt forge.scoutdev.org/orson/therion:6.4.1 project.thconfig
+	docker run --rm -v "$PWD:/opt" --workdir /opt ghcr.io/mobiuscraftflip/therion:6.4.1 project.thconfig
 
 PROJ downloads transformation grids (for example for `cs osgb:*`) from https://cdn.proj.org on first
 use, so the container needs network access for projects that use them.
 
-Use in Woodpecker CI
---------------------
+Use in GitHub Actions
+---------------------
 
-Woodpecker replaces the image's entrypoint with a shell when a step has `commands`, so call `therion`
-yourself. A `.woodpecker.yml` that builds a survey on every push to `main` and on manual runs:
+Run the job in the container and call `therion` from `run` steps. A workflow that builds a survey on
+every push to `main` and on manual runs, and keeps the results as an artifact:
 
 ```yaml
-when:
-  - event: push
-    branch: main
-  - event: manual
+name: Survey
 
-steps:
-  - name: build
-    image: forge.scoutdev.org/orson/therion:6.4.1   # or 6.4.1-alpine
-    # Version tags are rebuilt in place when the image changes; always fetch the latest.
-    pull: true
-    commands:
-      - therion --version
-      - cd survey                 # directory containing the .thconfig
-      - therion project.thconfig
-      - mkdir -p ../dist && cp *.pdf *.3d ../dist/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
-  # Later steps share the workspace, so they can publish dist/ (for example
-  # as a Forgejo release or to a static site).
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/mobiuscraftflip/therion:6.4.1   # or 6.4.1-alpine
+    steps:
+      - uses: actions/checkout@v4
+      - run: therion --version
+      - run: therion project.thconfig
+        working-directory: survey        # directory containing the .thconfig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: survey
+          path: |
+            survey/*.pdf
+            survey/*.3d
 ```
 
-If the package is private, add `forge.scoutdev.org` under the repository's **Registries** in
-Woodpecker, with a Forgejo user and a token that has `read:package`.
+`actions/checkout` and `actions/upload-artifact` run on the Ubuntu image. On the Alpine image,
+JavaScript actions can't run inside the container (they need glibc), so use plain `run` steps there,
+or run `docker run` from a normal job as in [Run with Docker](#run-with-docker).
 
 Building
 --------
 
 Therion is a git submodule, so clone with it:
 
-	git clone --recurse-submodules https://forge.scoutdev.org/orson/therion-container.git
+	git clone --recurse-submodules https://github.com/MobiusCraftFlip/therion-container-next.git
 
 or, in an existing clone:
 
@@ -87,11 +95,14 @@ from the submodule:
 CI
 --
 
-`.woodpecker.yml` runs on pushes to `main`, tags and manual runs. It builds the Ubuntu and Alpine
-images in parallel, pushes them with the tags above, and then runs `check-image.sh` with each pushed
-image: it compiles every project in Therion's `samples` directory and fails if any of them fails.
+[`.github/workflows/build.yml`](.github/workflows/build.yml) builds the Ubuntu and Alpine images in
+parallel and runs `check-image.sh` in each: it compiles every project in Therion's `samples` directory
+and fails if any of them fails. On pushes to `main`, tags and manual runs it then pushes the images
+with the tags above. Pull requests are built and tested but not published.
 
-It needs a repository secret `forgejo_token`: a Forgejo access token with `write:package`.
+It publishes with the workflow's own `GITHUB_TOKEN`, so no secrets are needed. The first push creates
+the `therion` package as private; make it public under the package's **Package settings** to let
+others pull it without logging in.
 
 Updating Therion
 ----------------
@@ -105,7 +116,8 @@ Updating Therion
    ```
 
 2. Add an entry to `CHANGELOG.md` and update the version tags in this README.
-3. Push to `main`. Woodpecker builds and publishes `X.Y.Z`, `X.Y.Z-alpine`, `latest` and `alpine`.
+3. Push to `main`. GitHub Actions builds, tests and publishes `X.Y.Z`, `X.Y.Z-alpine`, `latest` and
+   `alpine`.
 
 Check upstream's release notes (`therion/CHANGES`) and build setup (`therion/CMakeLists.txt`,
 `therion/cmake/`) for new dependencies. For example, 6.4 started linking against Magick++.
