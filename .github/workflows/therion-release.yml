@@ -85,7 +85,7 @@ jobs:
 
           The **Build** checks compile every Therion sample project with both images. Before merging, look over [the upstream changes](https://github.com/therion/therion/compare/v$CURRENT...v$LATEST), especially \`CHANGES\`, \`CMakeLists.txt\` and \`cmake/\`, for new dependencies, and fill in the changelog entry.
 
-          After merging and once the build on \`main\` passes, tag the merge commit \`$LATEST\` so the action can be used as \`@$LATEST\`.
+          After merging, once the build on \`main\` passes, the Release workflow tags and releases \`$LATEST\`. Then edit the release and tick **Publish this Action to the GitHub Marketplace** to list it.
           BODY
           )"
 

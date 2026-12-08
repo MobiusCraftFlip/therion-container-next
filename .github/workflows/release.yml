@@ -1,0 +1,77 @@
+# Releases the action when a new Therion version reaches main: once the Build
+# workflow has passed on main (so the images for that version are published),
+# tags the commit with the Therion version (X.Y.Z) and creates a GitHub release
+# with that version's CHANGELOG entry. Does nothing if the release exists.
+#
+# Listing on GitHub Marketplace is a checkbox on the release form that only the
+# web UI offers: the first time, edit the release and tick "Publish this Action
+# to the GitHub Marketplace".
+
+name: Release
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          submodules: true
+          fetch-depth: 0
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # First line of therion/CHANGES looks like "Therion 6.4.1 (2026-11-03):".
+          version=$(head -1 therion/CHANGES | sed -n 's/^Therion \([0-9.]*\) .*/\1/p')
+          test -n "$version" || { echo "could not read the Therion version"; exit 1; }
+
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "Release $version already exists."
+            exit 0
+          fi
+
+          # action.yml must use the image for this version.
+          grep -q "ghcr.io/.*/therion:$version'" action.yml \
+            || { echo "action.yml doesn't use the $version image"; exit 1; }
+
+          if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+            echo "Tag $version exists; releasing it."
+          else
+            git tag "$version" HEAD
+            git push origin "refs/tags/$version"
+          fi
+
+          # This version's CHANGELOG section, without its heading.
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "Images: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/therion:$version\` (Ubuntu) and \`:$version-alpine\` (Alpine)."
+            echo
+            echo "Use the action as \`${GITHUB_REPOSITORY}@$version\`."
+          } >> notes.md
+          cat notes.md
+
+          gh release create "$version" --verify-tag --latest \
+            --title "Therion $version" --notes-file notes.md

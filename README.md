@@ -64,8 +64,8 @@ use, so the container needs network access for projects that use them.
 GitHub Action
 -------------
 
-This repository is also a GitHub Action ([`action.yml`](action.yml)) that runs Therion on a project
-with the Ubuntu image:
+This repository is also a GitHub Action, **Build with Therion** ([`action.yml`](action.yml)), that runs
+Therion on a project with the Ubuntu image. Each release is named after the Therion version it runs:
 
 ```yaml
 jobs:
@@ -167,6 +167,10 @@ the Actions tab.
 Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) opens pull requests for new versions of
 the actions used by the workflows and of the Alpine base image; these are built and tested the same way.
 
+[`.github/workflows/release.yml`](.github/workflows/release.yml) releases the action: when the build
+passes on `main` with a Therion version that has no release yet, it tags the commit `X.Y.Z` and creates
+a GitHub release from that version's `CHANGELOG.md` entry.
+
 The build publishes with the workflow's own `GITHUB_TOKEN`, so no secrets are needed. The first push creates
 the `therion` package as private; make it public under the package's **Package settings** to let
 others pull it without logging in.
@@ -174,8 +178,8 @@ others pull it without logging in.
 Updating Therion
 ----------------
 
-The release check above does steps 1 to 3 as a pull request; review it, merge it, then do step 4. To
-update by hand:
+The release check above does step 1 and 2 as a pull request: review it, fill in the changelog entry and
+merge it. To update by hand:
 
 1. Move the submodule to the new release tag and commit it:
 
@@ -188,14 +192,25 @@ update by hand:
 2. Add an entry to `CHANGELOG.md`, update the version tags in this README and the image tag in
    `action.yml`.
 3. Push to `main`. GitHub Actions builds, tests and publishes `X.Y.Z`, `X.Y.Z-alpine`, `latest` and
-   `alpine`.
-4. Once the build passes, tag the commit with the Therion version so the action can be used as
-   `MobiusCraftFlip/therion-container-next@X.Y.Z`:
+   `alpine`, then tags and releases `X.Y.Z` so the action can be used as
+   `MobiusCraftFlip/therion-container-next@X.Y.Z`.
+4. To list the release on GitHub Marketplace, edit it on GitHub and tick **Publish this Action to the
+   GitHub Marketplace** (see below).
 
-   ```sh
-   git tag X.Y.Z
-   git push origin X.Y.Z
-   ```
+GitHub Marketplace
+------------------
+
+Listing a release on Marketplace can only be done from GitHub's release form, not from a workflow or the
+API. For each release:
+
+1. Open the release under **Releases** and click **Edit**.
+2. Tick **Publish this Action to the GitHub Marketplace**. The first time, GitHub asks you to accept the
+   Marketplace Developer Agreement, which needs two-factor authentication on your account. Choose the
+   categories (for example *Utilities*).
+3. Click **Update release**.
+
+The listing uses the `name` in `action.yml`, which must be unique on Marketplace: `Compile with Therion`
+belongs to the upstream repository's action, so this one is `Build with Therion`.
 
 Check upstream's release notes (`therion/CHANGES`) and build setup (`therion/CMakeLists.txt`,
 `therion/cmake/`) for new dependencies. For example, 6.4 started linking against Magick++.

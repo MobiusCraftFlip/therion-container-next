@@ -1,4 +1,4 @@
-name: 'Compile with Therion'
+name: 'Build with Therion'
 description: 'Compile a Therion cave survey project'
 
 inputs:

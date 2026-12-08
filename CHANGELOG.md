@@ -3,33 +3,20 @@
 All notable changes to docker container and github action will be documented in this file.  
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
-
-### Changed
-- Moved to GitHub ([MobiusCraftFlip/therion-container-next](https://github.com/MobiusCraftFlip/therion-container-next)),
-  a fork of [matteopic/therion-container](https://github.com/matteopic/therion-container)
-- Images are built, tested and published by GitHub Actions (`.github/workflows/build.yml`) to
-  `ghcr.io/mobiuscraftflip/therion`, replacing Woodpecker CI and the Forgejo registry; images are
-  tested before they are pushed, and pull requests are built and tested without publishing
-
-- Alpine image based on Alpine 3.25
+## [6.4.1] - 2026-11-08
 
 ### Added
-- GitHub Action (`action.yml`) that compiles a project with the published image, with an optional
-  `working-directory` input
+- Alpine Linux 3.25 variant (`Dockerfile.alpine`), published as `<version>-alpine` and `alpine`
+  - uses TeX Live's musl `mpost` build, as Alpine's MetaPost 2.11 omits the `\mpxshipout` macros
+    needed for labels
+- `check-image.sh` (used by CI and `compose.yml`) compiles every project in Therion's `samples`
+  directory and exits non-zero if any fails
+- `working-directory` input for the GitHub Action
 - Daily check for new Therion releases (`.github/workflows/therion-release.yml`) that opens a tested
   upgrade pull request, and Dependabot updates for the workflows' actions and the Alpine base image
-
+- Release workflow (`.github/workflows/release.yml`) that tags and releases each new Therion version
+  once its build passes on `main`, ready to list on GitHub Marketplace
 - Speed and size comparison of the Ubuntu and Alpine images in the README
-
-### Fixed
-- `check-image.sh` fails when it finds no sample projects (for example when the submodule isn't
-  checked out), instead of passing with 0 projects
-
-### Removed
-- Woodpecker CI pipeline (`.woodpecker.yml`)
-
-## [6.4.1] - 2026-11-08
 
 ### Changed
 - Upgrade Therion to 6.4.1
@@ -38,18 +25,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Install `ca-certificates` so PROJ can download transformation grids
 - Link against Magick++ (new Therion 6.4 dependency) and build only the `therion` target
 - Build flags follow upstream's Ubuntu 24.04 CI job (bundled Catch2, warnings as errors)
+- The GitHub Action is named `Build with Therion`, as Marketplace names must be unique, and uses the
+  ghcr.io image
+- Moved to GitHub ([MobiusCraftFlip/therion-container-next](https://github.com/MobiusCraftFlip/therion-container-next)),
+  a fork of [matteopic/therion-container](https://github.com/matteopic/therion-container)
+- Images are built, tested and published by GitHub Actions (`.github/workflows/build.yml`) to
+  `ghcr.io/mobiuscraftflip/therion`; images are tested before they are pushed, and pull requests are
+  built and tested without publishing
 
-### Added
-- Woodpecker CI pipeline publishing to the Forgejo container registry (`forge.scoutdev.org/orson/therion`)
-- Alpine Linux 3.24 variant (`Dockerfile.alpine`), published as `<version>-alpine` and `alpine`
-  - uses TeX Live's musl `mpost` build, as Alpine's MetaPost 2.11 omits the `\mpxshipout` macros
-    needed for labels
-- `check-image.sh` (used by CI and `compose.yml`) compiles every project in Therion's `samples`
-  directory and exits non-zero if any fails
+### Fixed
+- `check-image.sh` fails when it finds no sample projects (for example when the submodule isn't
+  checked out), instead of passing with 0 projects
 
 ### Removed
-- GitHub Action (`action.yml`), the GitHub Actions Docker Hub workflow and `PUBLISHING.md`; images are
-  built by Woodpecker and published to the Forgejo registry only
+- Docker Hub publishing (`matteopic/therion`) and `PUBLISHING.md`; images are published to
+  `ghcr.io/mobiuscraftflip/therion`
 
 ## [6.3.4] - 2025-04-09
 
