@@ -54,7 +54,12 @@ jobs:
             || { echo "action.yml doesn't use the $version image"; exit 1; }
 
           if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
-            echo "Tag $version exists; releasing it."
+            if [ "$(git rev-parse "$version^{commit}")" != "$(git rev-parse HEAD)" ]; then
+              echo "Tag $version is on $(git rev-parse --short "$version^{commit}"), not on this commit."
+              echo "Move or delete the tag, or release it by hand, then run this workflow again."
+              exit 1
+            fi
+            echo "Tag $version is on this commit; releasing it."
           else
             git tag "$version" HEAD
             git push origin "refs/tags/$version"
