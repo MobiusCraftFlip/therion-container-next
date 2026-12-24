@@ -16,8 +16,8 @@ Images
 
 | Tag                                         | Base             | Notes                                |
 |---------------------------------------------|------------------|--------------------------------------|
-| `6.4.1`, `latest`, `<commit>`               | Ubuntu 26.04 LTS | Includes the Survex tools            |
-| `6.4.1-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.25      | Smaller; musl libc, no Survex tools¹ |
+| `6.4.2`, `latest`, `<commit>`               | Ubuntu 26.04 LTS | Includes the Survex tools            |
+| `6.4.2-alpine`, `alpine`, `<commit>-alpine` | Alpine 3.25      | Smaller; musl libc, no Survex tools¹ |
 
 ¹ Alpine's packaged MetaPost can't typeset labels, so the Alpine image uses TeX Live's own `mpost`
 build (verified against TeX Live's package database) instead.
@@ -31,7 +31,7 @@ Both images run Therion at the same speed: the differences below are within run-
 Alpine for a smaller download, or Ubuntu if you need the Survex tools (`cavern`, `aven`, …) or want to
 run JavaScript actions inside the container in GitHub Actions.
 
-|                                              | Ubuntu (`6.4.1`) | Alpine (`6.4.1-alpine`) |
+|                                              | Ubuntu (`6.4.2`) | Alpine (`6.4.2-alpine`) |
 |----------------------------------------------|-----------------:|------------------------:|
 | Download (compressed)                        |           248 MB |                  107 MB |
 | Size on disk                                 |           944 MB |                  431 MB |
@@ -56,7 +56,7 @@ Run with Docker
 Mount your project directory anywhere in the container (`/opt` below) and pass the `.thconfig` file as
 you would to `therion`:
 
-	docker run --rm -v "$PWD:/opt" --workdir /opt ghcr.io/mobiuscraftflip/therion:6.4.1 project.thconfig
+	docker run --rm -v "$PWD:/opt" --workdir /opt ghcr.io/mobiuscraftflip/therion:6.4.2 project.thconfig
 
 PROJ downloads transformation grids (for example for `cs osgb:*`) from https://cdn.proj.org on first
 use, so the container needs network access for projects that use them.
@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build with Therion
-        uses: MobiusCraftFlip/therion-container-next@6.4.1
+        uses: MobiusCraftFlip/therion-container-next@6.4.2
         with:
           thconfig: project.thconfig
           working-directory: survey      # optional, defaults to the repository root
@@ -110,7 +110,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: ghcr.io/mobiuscraftflip/therion:6.4.1   # or 6.4.1-alpine
+    container: ghcr.io/mobiuscraftflip/therion:6.4.2   # or 6.4.2-alpine
     steps:
       - uses: actions/checkout@v7
       - run: therion --version
